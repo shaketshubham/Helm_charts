@@ -1,0 +1,15 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ include "strapi.fullname" . }}-config
+data:
+  STRAPI_HOST: "0.0.0.0"
+  STRAPI_PORT: "1337"
+
+  # Database Configuration
+  DATABASE_CLIENT: "{{ .Values.database.client }}"
+  DATABASE_HOST: "{{ include "strapi.postgresql.host" . }}"
+  DATABASE_PORT: "5432"
+  DATABASE_NAME: "{{ .Values.postgresql.auth.database }}"
+  DATABASE_USERNAME: "{{ .Values.postgresql.auth.username }}"
+  DATABASE_SSL: {{ .Values.database.ssl | quote }}

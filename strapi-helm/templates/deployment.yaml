@@ -1,0 +1,77 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "strapi.fullname" . }}
+  labels:
+    app: {{ include "strapi.name" . }}
+spec:
+  replicas: {{ .Values.replicaCount }}
+  selector:
+    matchLabels:
+      app: {{ include "strapi.name" . }}
+  template:
+    metadata:
+      labels:
+        app: {{ include "strapi.name" . }}
+    spec:
+      containers:
+        - name: strapi
+          image: "{{ .Values.image.repository }}:{{ .Values.image.tag }}"
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          command: ["/bin/sh", "-c"]
+          args:
+            - |
+              cd /srv/app
+              npm install --legacy-peer-deps --force || true
+              npm run develop || npm start
+          ports:
+            - containerPort: 1337
+
+          env:
+            # Database Config
+            - name: DATABASE_CLIENT
+              value: "{{ .Values.database.client }}"
+            - name: DATABASE_HOST
+              value: {{ include "strapi.postgresql.host" . }}
+            - name: DATABASE_PORT
+              value: "5432"
+            - name: DATABASE_NAME
+              value: "{{ .Values.postgresql.auth.database }}"
+            - name: DATABASE_USERNAME
+              value: "{{ .Values.postgresql.auth.username }}"
+            - name: DATABASE_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: {{ include "strapi.fullname" . }}-db-secret
+                  key: password
+
+            # Strapi Secrets
+            - name: APP_KEYS
+              value: "{{ .Values.strapi.appKeys }}"
+            - name: API_TOKEN_SALT
+              value: "{{ .Values.strapi.apiTokenSalt }}"
+            - name: ADMIN_JWT_SECRET
+              value: "{{ .Values.strapi.adminJwtSecret }}"
+            - name: TRANSFER_TOKEN_SALT
+              value: "{{ .Values.strapi.transferTokenSalt }}"
+            - name: JWT_SECRET
+              value: "{{ .Values.strapi.jwtSecret }}"
+
+            # Admin bootstrap user
+            - name: STRAPI_ADMIN_EMAIL
+              value: "{{ .Values.strapi.admin.email }}"
+            - name: STRAPI_ADMIN_PASSWORD
+              value: "{{ .Values.strapi.admin.password }}"
+            - name: STRAPI_ADMIN_FIRSTNAME
+              value: "{{ .Values.strapi.admin.firstname }}"
+            - name: STRAPI_ADMIN_LASTNAME
+              value: "{{ .Values.strapi.admin.lastname }}"
+
+          volumeMounts:
+            - name: uploads
+              mountPath: {{ .Values.persistence.mountPath }}
+
+      volumes:
+        - name: uploads
+          persistentVolumeClaim:
+            claimName: {{ include "strapi.fullname" . }}-uploads
